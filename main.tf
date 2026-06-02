@@ -6,6 +6,10 @@ locals {
         virtualization-type = "hvm"
         architecture = "x86_64"
     }
+    common_tags = merge(var.tags, {
+        ENV     = "PROD"
+        SERVICE = upper(var.name_main)
+    })
 }
 locals {
     root_block_devices = {
@@ -68,9 +72,13 @@ resource "aws_security_group" "security_group_ec2" {
         ipv6_cidr_blocks = ["::/0"]
     }
 
-    tags = merge(var.tags, {
+    tags = merge(local.common_tags, {
         Name = "security_group_ec2_${var.name_main}"
     })
+
+    lifecycle {
+        ignore_changes = [tags["ORDEN"], tags["Name"]]
+    }
 }
 
 # resource "aws_iam_role" "iam_role_instance_ec2" {
@@ -248,15 +256,23 @@ resource "aws_instance" "this" {
     #     delete = try(var.timeouts.delete, null)
     # }
 
-    tags        = merge(var.tags, { "Name" = "instance_${var.name_main}" }, var.instance_tags)
+    tags        = merge(local.common_tags, { "Name" = "instance_${var.name_main}" }, var.instance_tags)
     # volume_tags = var.enable_volume_tags ? merge({ "Name" = var.name }, var.volume_tags) : null
+
+    lifecycle {
+        ignore_changes = [tags["ORDEN"], tags["Name"]]
+    }
 }
 
 resource "aws_eip" "eip" {
     instance = aws_instance.this.id
     domain   = "vpc"
 
-    tags = var.tags
+    tags = local.common_tags
+
+    lifecycle {
+        ignore_changes = [tags["ORDEN"], tags["Name"]]
+    }
 }
 
 resource "aws_cloudwatch_metric_alarm" "foobar" {
@@ -278,7 +294,11 @@ resource "aws_cloudwatch_metric_alarm" "foobar" {
         "arn:aws:automate:us-east-1:ec2:reboot"
     ]
 
-    tags = var.tags
+    tags = local.common_tags
+
+    lifecycle {
+        ignore_changes = [tags["ORDEN"], tags["Name"]]
+    }
 }
 
 resource "aws_s3_bucket" "codepipeline_bucket" {
@@ -286,7 +306,11 @@ resource "aws_s3_bucket" "codepipeline_bucket" {
     # pasarlo a var
     force_destroy = true
 
-    tags = var.tags
+    tags = local.common_tags
+
+    lifecycle {
+        ignore_changes = [tags["ORDEN"], tags["Name"]]
+    }
 }
 resource "aws_s3_bucket_ownership_controls" "codepipeline_ownership_controls" {
     bucket = aws_s3_bucket.codepipeline_bucket.id
