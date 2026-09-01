@@ -234,6 +234,15 @@ resource "aws_instance" "this" {
     #     }
     # }
 
+    dynamic "metadata_options" {
+        for_each = var.enable_imdsv2 ? [1] : []
+        content {
+            http_endpoint               = "enabled"
+            http_tokens                 = "required"
+            http_put_response_hop_limit = 1
+        }
+    }
+
     # enclave_options {
     #     enabled = var.enclave_options_enabled
     # }
@@ -265,6 +274,7 @@ resource "aws_instance" "this" {
 }
 
 resource "aws_eip" "eip" {
+    count    = var.associate_elastic_ip_address ? 1 : 0
     instance = aws_instance.this.id
     domain   = "vpc"
 
@@ -302,9 +312,9 @@ resource "aws_cloudwatch_metric_alarm" "foobar" {
 }
 
 resource "aws_s3_bucket" "codepipeline_bucket" {
-    bucket = var.bucket_name
-    # pasarlo a var
-    force_destroy = true
+    count         = var.create_bucket ? 1 : 0
+    bucket        = var.bucket_name
+    force_destroy = var.bucket_force_destroy
 
     tags = local.common_tags
 
@@ -312,14 +322,36 @@ resource "aws_s3_bucket" "codepipeline_bucket" {
         ignore_changes = [tags["ORDEN"], tags["Name"]]
     }
 }
+
 resource "aws_s3_bucket_ownership_controls" "codepipeline_ownership_controls" {
-    bucket = aws_s3_bucket.codepipeline_bucket.id
+    count  = var.create_bucket ? 1 : 0
+    bucket = aws_s3_bucket.codepipeline_bucket[0].id
     rule {
         object_ownership = "BucketOwnerPreferred"
     }
 }
+
 resource "aws_s3_bucket_acl" "codepipeline_bucket_acl" {
-    depends_on = [ aws_s3_bucket_ownership_controls.codepipeline_ownership_controls ]
-    bucket = aws_s3_bucket.codepipeline_bucket.id
-    acl    = "private"
+    count      = var.create_bucket ? 1 : 0
+    depends_on = [aws_s3_bucket_ownership_controls.codepipeline_ownership_controls]
+    bucket     = aws_s3_bucket.codepipeline_bucket[0].id
+    acl        = "private"
+}
+
+resource "aws_s3_bucket_versioning" "codepipeline_versioning" {
+    count  = var.create_bucket ? 1 : 0
+    bucket = aws_s3_bucket.codepipeline_bucket[0].id
+    versioning_configuration {
+        status = "Enabled"
+    }
+}
+
+resource "aws_s3_bucket_public_access_block" "codepipeline_public_access_block" {
+    count  = var.create_bucket ? 1 : 0
+    bucket = aws_s3_bucket.codepipeline_bucket[0].id
+
+    block_public_acls       = true
+    block_public_policy     = true
+    ignore_public_acls      = true
+    restrict_public_buckets = true
 }

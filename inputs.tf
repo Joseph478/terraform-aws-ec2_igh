@@ -48,16 +48,19 @@ variable "project_version" {
 variable "create_bucket" {
     description = "Boolean to create a bucket"
     type        = bool
+    default     = true
 }
 
 variable "associate_public_ip_address" {
     description = "Boolean to associate"
     type        = bool
+    default     = true
 }
 
 variable "associate_elastic_ip_address" {
     description = "Boolean to associate elastic ip"
     type        = bool
+    default     = true
 }
 
 variable "create_record" {
@@ -82,6 +85,19 @@ variable "volume_type" {
 variable "bucket_name" {
     description = "Type of project"
     type = string
+    default = null
+}
+
+variable "bucket_force_destroy" {
+    description = "Force destroy S3 bucket even if it contains objects"
+    type        = bool
+    default     = false
+}
+
+variable "enable_imdsv2" {
+    description = "Enable IMDSv2 (required) for better security"
+    type        = bool
+    default     = true
 }
 
 # Variables de user_data
