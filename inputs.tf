@@ -94,6 +94,12 @@ variable "bucket_force_destroy" {
     default     = false
 }
 
+variable "allow_public_web_ingress" {
+    description = "Open ports 80/443 to 0.0.0.0/0 in the instance security group. Set false when the instance is behind an ALB"
+    type        = bool
+    default     = true
+}
+
 variable "enable_imdsv2" {
     description = "Enable IMDSv2 (required) for better security"
     type        = bool
@@ -126,10 +132,40 @@ variable "domain" {
     default     = null
 }
 
-variable "repo_url" {
-    description = "URL del repositorio Git"
+variable "git_provider" {
+    description = "Proveedor del repositorio Git: github o gitlab"
+    type        = string
+    default     = "github"
+
+    validation {
+        condition     = contains(["github", "gitlab"], var.git_provider)
+        error_message = "git_provider debe ser github o gitlab."
+    }
+}
+
+variable "git_owner" {
+    description = "Organizacion o usuario (grupo en GitLab) dueno del repositorio"
     type        = string
     default     = null
+}
+
+variable "git_repo" {
+    description = "Nombre del repositorio Git"
+    type        = string
+    default     = null
+}
+
+variable "git_branch" {
+    description = "Rama a desplegar"
+    type        = string
+    default     = "main"
+}
+
+variable "git_personal_access_token" {
+    description = "Personal access token (solo lectura) para clonar el repositorio"
+    type        = string
+    default     = null
+    sensitive   = true
 }
 
 variable "db_name" {

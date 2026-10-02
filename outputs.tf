@@ -11,7 +11,7 @@ output "private_ip" {
 }
 
 output "public_ip" {
-    value = aws_eip.eip.public_ip
+    value = try(aws_eip.eip[0].public_ip, aws_instance.this.public_ip)
 }
 
 output "private_dns" {
@@ -23,17 +23,23 @@ output "id_security_group_ec2" {
 }
 
 output "eip_id" {
-    value = aws_eip.eip.id
+    value = try(aws_eip.eip[0].id, null)
 }
 
 output "eip_allocation_id" {
-    value = aws_eip.eip.allocation_id
+    value = try(aws_eip.eip[0].allocation_id, null)
+}
+
+output "git_repo_url" {
+    description = "URL de clonado con token (github o gitlab)"
+    value       = local.git_repo_url
+    sensitive   = true
 }
 
 output "s3_bucket_id" {
-    value = aws_s3_bucket.codepipeline_bucket.id
+    value = try(aws_s3_bucket.codepipeline_bucket[0].id, null)
 }
 
 output "s3_bucket_arn" {
-    value = aws_s3_bucket.codepipeline_bucket.arn
+    value = try(aws_s3_bucket.codepipeline_bucket[0].arn, null)
 }

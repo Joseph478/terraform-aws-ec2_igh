@@ -12,6 +12,15 @@ locals {
     })
 }
 locals {
+    git_host     = var.git_provider == "gitlab" ? "gitlab.com" : "github.com"
+    git_user     = var.git_provider == "gitlab" ? "oauth2" : "x-access-token"
+    git_repo_url = (
+        var.git_owner != null && var.git_repo != null && var.git_personal_access_token != null
+        ? "https://${local.git_user}:${var.git_personal_access_token}@${local.git_host}/${var.git_owner}/${var.git_repo}.git"
+        : null
+    )
+}
+locals {
     root_block_devices = {
         value = {
             delete_on_termination = true
@@ -48,21 +57,16 @@ resource "aws_security_group" "security_group_ec2" {
     #   # cidr_blocks      =  ["192.168.0.0/16"]
     #   security_groups = [aws_security_group.security_group_alb.id]
     # }
-    ingress {
-        description      = "Trafic HTTP from VPC"
-        from_port        = 80
-        to_port          = 80
-        protocol         = "tcp"
-        cidr_blocks      = ["0.0.0.0/0"]
-        # ipv6_cidr_blocks = ["::/0"]
-    }
-    ingress {
-        description      = "Trafic HTTPS from VPC"
-        from_port        = 443
-        to_port          = 443
-        protocol         = "tcp"
-        cidr_blocks      = ["0.0.0.0/0"]
-        # ipv6_cidr_blocks = ["::/0"]
+    # Si la instancia va detras de un ALB se desactiva y el modulo del ALB agrega la regla desde su SG
+    dynamic "ingress" {
+        for_each = var.allow_public_web_ingress ? { http = 80, https = 443 } : {}
+        content {
+            description = "Trafic ${upper(ingress.key)}"
+            from_port   = ingress.value
+            to_port     = ingress.value
+            protocol    = "tcp"
+            cidr_blocks = ["0.0.0.0/0"]
+        }
     }
     egress {
         from_port        = 0
@@ -154,7 +158,6 @@ resource "aws_instance" "this" {
             volume_size           = try(root_block_device.value.volume_size, null)
             volume_type           = try(root_block_device.value.volume_type, null)
             throughput            = try(root_block_device.value.throughput, null)
-            tags                  = try(root_block_device.value.tags, null)
         }
     }
 
@@ -266,10 +269,10 @@ resource "aws_instance" "this" {
     # }
 
     tags        = merge(local.common_tags, { "Name" = "instance_${var.name_main}" }, var.instance_tags)
-    # volume_tags = var.enable_volume_tags ? merge({ "Name" = var.name }, var.volume_tags) : null
+    volume_tags = merge(local.common_tags, { "Name" = "volume_${var.name_main}" })
 
     lifecycle {
-        ignore_changes = [tags["ORDEN"], tags["Name"]]
+        ignore_changes = [tags["ORDEN"], tags["Name"], volume_tags["ORDEN"], volume_tags["Name"]]
     }
 }
 
