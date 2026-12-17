@@ -9,7 +9,7 @@ variable "vpc_id" {
 variable "instance_type" {
     description = "The type of instance to start"
     type        = string
-    default     = "t3.micro"
+    default     = "t4g.micro"
 }
 variable "type_application" {
     description = "The application type currently supports only laravel"

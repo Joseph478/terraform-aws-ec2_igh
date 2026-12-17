@@ -1,10 +1,11 @@
 
 locals {
     ami_filters = {
-        name = "ubuntu/images/hvm-ssd/ubuntu-jammy-22.04-amd64-server-*"
-        root-device-type = "ebs"
+        name                = "amzn2-ami-ecs-hvm-*"
+        root-device-type    = "ebs"
         virtualization-type = "hvm"
-        architecture = "x86_64"
+        architecture        = startswith(var.instance_type, "t4g.") ? "arm64" : "x86_64"
+        state               = "available"
     }
     common_tags = merge(var.tags, {
         ENV     = "PROD"
@@ -33,7 +34,7 @@ locals {
 
 data "aws_ami" "this" {
     most_recent = true
-    owners = ["099720109477"] # Canonical (Ubuntu)
+    owners      = ["amazon"]
 
     dynamic "filter" {
         for_each = local.ami_filters
